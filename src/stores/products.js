@@ -47,7 +47,7 @@ export const useProductsStore = defineStore('products',  {
             5:{
                 id: 6,
                 name: "Onion",
-                category: "Vegetables",
+                category: "Vegetable",
                 price: 200,
                 availability: true,
                 image: '/onion.jpg'
