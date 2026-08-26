@@ -1,5 +1,6 @@
 <script setup>
-import {ref, computed} from 'vue'
+import {ref, computed, onMounted} from 'vue'
+import { storeToRefs } from 'pinia'
 import { useProductsStore } from '../stores/products'
 import { useCartStore } from '../stores/cart'
 import { useOrdersStore } from '../stores/orders'
@@ -8,7 +9,8 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 const productsStore = useProductsStore()
 const ordersStore = useOrdersStore()
-const products= productsStore.products
+
+const {products} = storeToRefs(productsStore)
 const isAuthenticated = localStorage.getItem('isAuthenticated')
 
 function view(product){
@@ -53,6 +55,10 @@ const cartTotal = computed(() => {
 const handleRemove = (productId) => {
   cartStore.removeCart(productId)
 }
+
+onMounted(async () => {
+    await productsStore.fetchProducts()
+})
 </script>
 
 <template>

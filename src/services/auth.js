@@ -1,8 +1,12 @@
 import { ref } from 'vue'
-// auth (authentication)is a service which stores data and allows it to be used across different components
+import api  from './api';
+
 export function useAuth() {
     const isAuthenticated = ref(false)
     const isAdmin = ref(false)
+    const error = ref('')
+    const loading = ref(false)
+    const user = ref(null)
 
     // Login
     async function checkCredentials(credentials) {
@@ -13,47 +17,67 @@ export function useAuth() {
                 throw new Error('Email and password are required')
             }
             
-            const userData = localStorage.getItem("user")
+            const response = await api.post('login', credentials)
+            const { token, user: userData } = response.data
 
-            if (userData) {
+
+            if (token && userData) {
+                user.value = userData
+
+                if (user.value.role_id == 1) isAdmin.value = true
                 isAuthenticated.value = true
-                if (userData.role == 1) isAdmin.value = true
 
-                // console.log(user.value)
-
-                localStorage.setItem("isAuthenticated", isAuthenticated.value);
+                localStorage.setItem("authToken", token);
+                localStorage.setItem("user", JSON.stringify(user.value));
                 localStorage.setItem("isAdmin", isAdmin.value);
+                localStorage.setItem("isAuthenticated", isAuthenticated.value);
 
                 return response
             } else {
-                throw new Error('No user found')
+                throw new Error('Invalid response format from server')
             }
 
         } catch (err) {
-            console.log("Login failed")
-           
-        } 
+            error.value = err.response?.data?.message || err.message || 'Login failed'
+            throw err
+        } finally {
+            loading.value = false
+        }
     }
 
     // Register
     async function signup(data) {
-        try{
-            isAuthenticated.value = true  // to auto-login whoever has registered
-            if (data.role == 1) isAdmin.value = true
 
-            localStorage.setItem("isAuthenticated", isAuthenticated.value);
-            localStorage.setItem("isAdmin", isAdmin.value);
-            localStorage.setItem("user", JSON.stringify(data))
-        }catch{
-            console.log("Error signing up")
+        loading.value = true
+        error.value = null
+
+        console.log(formData)
+        try {
+             const response = await api.post('register', formData)
+             const { token, user: userData } = response.data
+            if (token && userData) {
+                user.value = userData
+                localStorage.setItem("authToken", token);
+                localStorage.setItem("user", JSON.stringify(user));
+
+                return response
+            } else {
+                throw new Error('Invalid response format from server')
+            }
+        } catch (err) {
+            error.value = err.response?.data?.message || 'Registration failed'
+            throw err
+        } finally {
+            loading.value = false
         }
     }
 
     // Logout
     function logout() {
         localStorage.removeItem("isAuthenticated");
-        //localStorage.removeItem("user");
+        localStorage.removeItem("user");
         localStorage.removeItem("isAdmin");
+        localStorage.removeItem("authToken");
     }
     return {
         checkCredentials,
